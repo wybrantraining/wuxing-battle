@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>五行之战 · The Battle of Five Elements</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Firebase CDN -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- CANVAS: Particle Background -->
+<!-- ============================================================ -->
+<canvas id="particleCanvas"></canvas>
+
+<!-- ============================================================ -->
+<!-- SOUND ENGINE -->
+<!-- ============================================================ -->
+<div id="muteBtn" onclick="toggleMute()" title="Toggle Sound">🔊</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN 0: INTRO PAGE -->
+<!-- ============================================================ -->
+<div id="introScreen" class="screen active">
+
+  <div class="intro-bg-overlay"></div>
+  <div class="intro-content">
+
+    <!-- Title -->
+    <div class="intro-title-block">
+      <div class="intro-zh-title">五行之战</div>
+      <div class="intro-en-title">THE BATTLE OF FIVE ELEMENTS</div>
+      <div class="intro-tagline" data-i18n="tagline">Where Ancient Wisdom Meets Strategic Combat</div>
+    </div>
+
+    <!-- Five Elements Wheel -->
+    <div class="elements-wheel">
+      <div class="wheel-center">
+        <span class="wheel-center-zh">五行</span>
+        <span class="wheel-center-en">FIVE<br>ELEMENTS</span>
+      </div>
+      <div class="wheel-element fire" style="--angle:0deg">
+        <div class="elem-icon">🔥</div>
+        <div class="elem-zh">火</div>
+        <div class="elem-en">Fire</div>
+      </div>
+      <div class="wheel-element earth" style="--angle:72deg">
+        <div class="elem-icon">⛰️</div>
+        <div class="elem-zh">土</div>
+        <div class="elem-en">Earth</div>
+      </div>
+      <div class="wheel-element metal" style="--angle:144deg">
+        <div class="elem-icon">⚙️</div>
+        <div class="elem-zh">金</div>
+        <div class="elem-en">Metal</div>
+      </div>
+      <div class="wheel-element water" style="--angle:216deg">
+        <div class="elem-icon">💧</div>
+        <div class="elem-zh">水</div>
+        <div class="elem-en">Water</div>
+      </div>
+      <div class="wheel-element wood" style="--angle:288deg">
+        <div class="elem-icon">🌿</div>
+        <div class="elem-zh">木</div>
+        <div class="elem-en">Wood</div>
+      </div>
+      <svg class="wheel-svg" viewBox="0 0 300 300">
+        <!-- Conquering cycle (克) arrows -->
+        <defs>
+          <marker id="arr-ko" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L6,3 z" fill="#ff4444" opacity="0.8"/>
+          </marker>
+          <marker id="arr-gen" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L6,3 z" fill="#44ff88" opacity="0.8"/>
+          </marker>
+        </defs>
+        <!-- Gen cycle (相生) Water→Wood→Fire→Earth→Metal→Water -->
+        <circle cx="150" cy="150" r="80" fill="none" stroke="#44ff8855" stroke-width="1" stroke-dasharray="4 4"/>
+        <!-- Ko cycle (相克) Water→Fire→Metal→Wood→Earth→Water -->
+        <circle cx="150" cy="150" r="55" fill="none" stroke="#ff444455" stroke-width="1" stroke-dasharray="4 4"/>
+      </svg>
+    </div>
+
+    <!-- Relationship Legend -->
+    <div class="relation-legend">
+      <div class="rel-item">
+        <span class="rel-dot" style="background:#44ff88"></span>
+        <span data-i18n="generates">相生 Generates</span>
+        <span class="rel-flow">Wood→Fire→Earth→Metal→Water→Wood</span>
+      </div>
+      <div class="rel-item">
+        <span class="rel-dot" style="background:#ff4444"></span>
+        <span data-i18n="conquers">相克 Conquers</span>
+        <span class="rel-flow">Water→Fire→Metal→Wood→Earth→Water</span>
+      </div>
+    </div>
+
+    <!-- Overview -->
+    <div class="intro-overview">
+      <h2 data-i18n="overviewTitle">⚡ GAME OVERVIEW</h2>
+      <p data-i18n="overview">Each team commands a 4×4 strategic grid filled with the Five Elements. Teams take turns attacking each other's grid positions. Ancient elemental relationships determine victory — attacker and defender clash, and scores are awarded based on whether you counter, generate, or clash equally.</p>
+    </div>
+
+    <!-- Rules Grid -->
+    <div class="rules-grid">
+      <div class="rule-card">
+        <div class="rule-icon">🗺️</div>
+        <h3 data-i18n="ruleGrid">Grid Setup</h3>
+        <p data-i18n="ruleGridDesc">Each team has a 4×4 grid (16 cells). Place exactly: 2 Fire, 2 Earth, 2 Metal, 2 Water, 2 Wood, 1 Bomb, 1 Penalty, 4 Safe.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-icon">🧩</div>
+        <h3 data-i18n="rulePlacement">Placement Rules</h3>
+        <p data-i18n="rulePlacementDesc">Neighboring cells (up/down/left/right) must be related elements: Fire↔Wood,Earth | Earth↔Fire,Metal | Metal↔Earth,Water | Water↔Metal,Wood | Wood↔Water,Fire</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-icon">⚔️</div>
+        <h3 data-i18n="ruleScoring">Scoring System</h3>
+        <p data-i18n="ruleScoringDesc">相克 Counter: Attacker +100, Defender -200 | 相生 Generate: Attacker +100, Defender +200 | Same: Both +100 | No Interaction: Both 0</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-icon">💣</div>
+        <h3 data-i18n="ruleSpecial">Special Zones</h3>
+        <p data-i18n="ruleSpecialDesc">Bomb: Attacker -200 | Penalty: Admin triggers mini-challenge | Safe: No score changes</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-icon">🔄</div>
+        <h3 data-i18n="ruleUsage">Grid Usage</h3>
+        <p data-i18n="ruleUsageDesc">Each cell can attack ONCE (⚔️) and be defended ONCE (🛡️). Used cells cannot be reused.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-icon">🏆</div>
+        <h3 data-i18n="ruleWin">Victory</h3>
+        <p data-i18n="ruleWinDesc">After all attacks, the team with the highest score wins the Battle of Five Elements!</p>
+      </div>
+    </div>
+
+    <!-- CTA Buttons -->
+    <div class="intro-buttons">
+      <button class="btn-start" onclick="startGame()">
+        <span class="btn-zh">开始游戏</span>
+        <span class="btn-en" data-i18n="startGame">START GAME</span>
+      </button>
+      <div class="lang-switcher">
+        <button onclick="setLang('en')" class="lang-btn" data-lang="en">EN</button>
+        <button onclick="setLang('zh')" class="lang-btn" data-lang="zh">中文</button>
+        <button onclick="setLang('bm')" class="lang-btn" data-lang="bm">BM</button>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /introScreen -->
+
+
+<!-- ============================================================ -->
+<!-- MAIN APP (Screens 1-3) -->
+<!-- ============================================================ -->
+<div id="mainApp" class="hidden">
+
+  <!-- Top Nav -->
+  <nav class="top-nav">
+    <div class="nav-brand">
+      <span class="nav-zh">五行之战</span>
+      <span class="nav-en">FIVE ELEMENTS</span>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showTab('participant')" data-i18n="tabParticipant">⚔️ Participant</button>
+      <button class="nav-tab" onclick="showTab('admin')" data-i18n="tabAdmin">🛡️ Admin</button>
+      <button class="nav-tab" onclick="showTab('scoreboard')" data-i18n="tabScore">🏆 Scoreboard</button>
+    </div>
+    <div class="nav-right">
+      <div class="sync-status" id="syncStatus">
+        <span class="sync-dot"></span><span data-i18n="syncing">Connecting...</span>
+      </div>
+      <div class="lang-mini">
+        <button onclick="setLang('en')" class="lang-btn-mini">EN</button>
+        <button onclick="setLang('zh')" class="lang-btn-mini">中</button>
+        <button onclick="setLang('bm')" class="lang-btn-mini">BM</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- =============================== -->
+  <!-- TAB: PARTICIPANT VIEW -->
+  <!-- =============================== -->
+  <div id="tab-participant" class="tab-content active">
+    <div class="participant-header">
+      <h2 data-i18n="selectTeam">Select Your Team</h2>
+      <div id="teamSelectorList" class="team-selector-list"></div>
+    </div>
+    <div id="participantContent" class="participant-content hidden">
+      <div class="participant-team-header">
+        <div class="p-team-color" id="pTeamColor"></div>
+        <div>
+          <div class="p-team-name" id="pTeamName"></div>
+          <div class="p-team-score"><span data-i18n="score">Score</span>: <strong id="pTeamScore">0</strong></div>
+        </div>
+      </div>
+      <div class="participant-grid-wrap">
+        <h3 data-i18n="yourGrid">Your Grid</h3>
+        <div class="grid-4x4 participant-grid" id="participantGrid"></div>
+      </div>
+      <div class="participant-counts" id="participantCounts"></div>
+    </div>
+  </div>
+
+  <!-- =============================== -->
+  <!-- TAB: ADMIN PANEL -->
+  <!-- =============================== -->
+  <div id="tab-admin" class="tab-content">
+    <div class="admin-layout">
+
+      <!-- Left: Team Management -->
+      <div class="admin-panel">
+        <h3 class="panel-title">🏟️ <span data-i18n="teams">Team Management</span></h3>
+        <div class="add-team-form">
+          <input type="text" id="newTeamName" placeholder="Team Name" data-i18n-placeholder="teamNamePlaceholder"/>
+          <input type="color" id="newTeamColor" value="#ff4444"/>
+          <button onclick="addTeam()" data-i18n="addTeam">+ Add</button>
+        </div>
+        <div id="teamList" class="team-list"></div>
+        <button class="btn-danger" onclick="resetAllTeams()" data-i18n="resetTeams">↺ Reset All Teams</button>
+      </div>
+
+      <!-- Center: Grid Setup -->
+      <div class="admin-panel wide">
+        <h3 class="panel-title">🗺️ <span data-i18n="gridSetup">Grid Setup</span></h3>
+        <div class="grid-controls">
+          <select id="gridTeamSelect" onchange="loadTeamGrid()">
+            <option value="" data-i18n="selectTeamOpt">— Select Team —</option>
+          </select>
+          <button onclick="clearGrid()" data-i18n="clearGrid">Clear</button>
+          <button onclick="autoFillGrid()" data-i18n="autoFill">Auto Fill</button>
+          <button onclick="toggleGridReveal()" id="revealBtn" data-i18n="hideGrid">Hide/Show</button>
+        </div>
+        <div class="element-palette" id="elementPalette">
+          <!-- palette items injected by JS -->
+        </div>
+        <div class="grid-4x4 admin-grid" id="adminGrid"></div>
+        <div class="grid-validation" id="gridValidation"></div>
+        <div class="grid-counts" id="gridCounts"></div>
+        <button class="btn-primary" onclick="saveGrid()" data-i18n="saveGrid">💾 Save Grid</button>
+      </div>
+
+      <!-- Right: Attack + Score -->
+      <div class="admin-panel">
+        <h3 class="panel-title">⚔️ <span data-i18n="attack">Attack System</span></h3>
+        <div class="attack-form">
+          <label data-i18n="attTeam">Attacking Team</label>
+          <select id="attackTeamSel"></select>
+          <label data-i18n="attCoord">Coordinate</label>
+          <input type="text" id="attackCoord" placeholder="e.g. A1" maxlength="2"/>
+
+          <label data-i18n="defTeam">Defending Team</label>
+          <select id="defendTeamSel"></select>
+          <label data-i18n="defCoord">Coordinate</label>
+          <input type="text" id="defendCoord" placeholder="e.g. B3" maxlength="2"/>
+
+          <button class="btn-attack" onclick="executeAttack()" data-i18n="executeAttack">⚔️ EXECUTE ATTACK</button>
+        </div>
+
+        <hr/>
+        <h3 class="panel-title">➕ <span data-i18n="manualScore">Manual Score</span></h3>
+        <div class="manual-score-form">
+          <select id="manualTeamSel"></select>
+          <input type="number" id="manualPoints" placeholder="±Points"/>
+          <input type="text" id="manualReason" placeholder="Reason" data-i18n-placeholder="reasonPlaceholder"/>
+          <button onclick="applyManualScore()" data-i18n="applyScore">Apply</button>
+        </div>
+
+        <hr/>
+        <h3 class="panel-title">📜 <span data-i18n="history">History</span></h3>
+        <div class="history-log" id="historyLog"></div>
+        <button class="btn-warning" onclick="undoLastAction()" data-i18n="undo">↩ Undo Last</button>
+
+        <hr/>
+        <div class="data-btns">
+          <button onclick="exportJSON()" data-i18n="export">📤 Export</button>
+          <button onclick="importJSON()" data-i18n="import">📥 Import</button>
+          <button class="btn-danger" onclick="resetGame()" data-i18n="resetGame">🔄 Reset Game</button>
+        </div>
+      </div>
+
+    </div><!-- /admin-layout -->
+  </div><!-- /tab-admin -->
+
+  <!-- =============================== -->
+  <!-- TAB: LIVE SCOREBOARD -->
+  <!-- =============================== -->
+  <div id="tab-scoreboard" class="tab-content">
+    <div class="scoreboard-wrap">
+      <div class="sb-header">
+        <div class="sb-title-zh">五行之战</div>
+        <div class="sb-title-en">LIVE SCOREBOARD</div>
+      </div>
+      <div class="sb-rankings" id="sbRankings"></div>
+      <div class="sb-battle" id="sbBattle"></div>
+      <div class="sb-log" id="sbLog"></div>
+      <button class="fullscreen-btn" onclick="toggleFullscreen()" data-i18n="fullscreen">⛶ Fullscreen</button>
+    </div>
+  </div>
+
+</div><!-- /mainApp -->
+
+
+<!-- ============================================================ -->
+<!-- BATTLE ANIMATION OVERLAY -->
+<!-- ============================================================ -->
+<div id="battleOverlay" class="battle-overlay hidden">
+  <div class="battle-inner">
+    <div class="battle-vs">
+      <div class="battle-att" id="battAtt"></div>
+      <div class="battle-clash">VS</div>
+      <div class="battle-def" id="battDef"></div>
+    </div>
+    <div class="battle-result" id="battResult"></div>
+    <div class="battle-scores" id="battScores"></div>
+  </div>
+</div>
+
+<!-- Floating score indicators -->
+<div id="floatingScores"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
